@@ -1,22 +1,22 @@
-# Vim for Mardo (`mardo.vim`) — Preview
+# Vi-Lite for Mardo (`mardo.vi-lite`) — Preview
 
-> **Experimental preview.** This plugin is published for early feedback and is not listed in the official `mardo.app/plugins/` catalog yet.
+> **Experimental preview.** Published for early feedback and not listed in the official `mardo.app/plugins/` catalog yet.
 
-Vi/Vim modal editing for Mardo inspired by Sublime Text’s Vintage mode: small, bounded, predictable, and native — **0 WebKit**.
+Lightweight Vi modal editing for Mardo inspired by Sublime Text’s Vintage mode: small, bounded, predictable, and native — **0 WebKit**. It is **Vi-Lite**, not a full Vim clone.
 
 - **Insert mode stays 100% native AppKit:** IME, dead keys, keyboard layouts, and macOS text behavior pass straight through.
 - **`⌘` shortcuts stay Mac-native:** `⌘S` saves explicitly, `⌘C`/`⌘V` use the macOS clipboard, `⌘Z`/`⇧⌘Z` undo/redo, and `⌘W`/`⌘Q`/`⌘,` are never intercepted.
-- **Instant escape hatches:** Press **`⌘.`** anytime to pause/reclaim taken keys, run **`Toggle Vim Mode`** from the Command Palette (`⇧⌘K`), or enable **Start in Insert mode** in **Settings (`⌘,`) → Plugins → Vim**.
+- **Instant escape hatches:** Press **`⌘.`** anytime to pause/reclaim taken keys, run **`Toggle Vi-Lite Mode`** from the Command Palette (`⇧⌘K`), or enable **Start in Insert mode** in **Settings (`⌘,`) → Plugins → Vi-Lite**.
 
 ---
 
 ## Install (Preview)
 
 ```sh
-mardo plugin install https://github.com/mardo-plugins/vim/releases/download/v0.9.0/mardo.vim-0.9.0.zip
+mardo plugin install https://github.com/mardo-plugins/vi-lite/releases/download/v0.9.0/mardo.vi-lite-0.9.0.zip
 ```
 
-Or download `mardo.vim-0.9.0.zip` from [Releases](https://github.com/mardo-plugins/vim/releases) and choose it in **Mardo → Settings (`⌘,`) → Plugins → Install…**.
+Or download `mardo.vi-lite-0.9.0.zip` from [Releases](https://github.com/mardo-plugins/vi-lite/releases) and choose it in **Mardo → Settings (`⌘,`) → Plugins → Install…**.
 
 ---
 
@@ -48,7 +48,7 @@ Or download `mardo.vim-0.9.0.zip` from [Releases](https://github.com/mardo-plugi
 ## Intentionally not supported
 
 - **No macros (`q` / `@`)**
-- **No system clipboard sync (`"+` / `"*`)** — Vim session registers stay separate from `⌘C` / `⌘V` (zero clipboard permission).
+- **No system clipboard sync (`"+` / `"*`)** — session registers stay separate from `⌘C` / `⌘V` (zero clipboard permission).
 - **No Ex command language** (`:s`, splits, buffers, `:w`, `:q`) — Mardo owns windows/files and explicit `⌘S` save (`:<line>` works; `:w`/`:q` show a reminder).
 - **No marks (`m` / `'`), Visual Block (`Ctrl-V`), or `.vimrc` remapping engine.**
 - **Source-line motion only:** Motions operate on logical source lines rather than soft-wrapped visual lines (`gj`/`gk`). In Rendered Edit mode, Mardo reveals Markdown syntax under the cursor as you move across it.

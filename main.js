@@ -1,4 +1,4 @@
-// Vim: Vi/Vim modal editing for Mardo. Zero WebKit (native status text + native caret-shape).
+// Vi-Lite: lightweight Vi modal editing for Mardo. Zero WebKit (native status text + native caret-shape).
 // Insert mode stays on native AppKit text input; Cmd shortcuts and explicit Cmd-S save stay Mac-native.
 // Module-level registers share yanks across editors in the same Mardo session.
 
@@ -1284,7 +1284,7 @@ export function onLoad({mardo, doc, settings}) {
           id: "mode",
           kind: "text",
           at: {window: win, place: "bottom-left"},
-          text: "VIM OFF",
+          text: "VI-LITE OFF",
           style: "font-family: var(--mardo-mono); color: var(--mardo-muted)",
         }] : [];
       }

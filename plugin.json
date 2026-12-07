@@ -1,17 +1,17 @@
 {
   "api": 1,
-  "id": "mardo.vim",
-  "name": "Vim",
+  "id": "mardo.vi-lite",
+  "name": "Vi-Lite",
   "version": "0.9.0",
   "main": "main.js",
   "scope": "editor",
   "documents": ["*"],
-  "description": "Vi/Vim modal editing for Mardo: Normal, Insert, Visual, motions, operators, text objects, counts, registers, search, and dot repeat. Native AppKit Insert mode, 0 WebKit.",
+  "description": "Vi-Lite modal editing for Mardo: Normal, Insert, Visual, motions, operators, text objects, counts, session registers, search, and dot repeat. Native AppKit Insert mode, 0 WebKit.",
   "permissions": ["edit"],
   "commands": [
     {
       "id": "toggle",
-      "title": "Toggle Vim Mode"
+      "title": "Toggle Vi-Lite Mode"
     }
   ],
   "settings": [
