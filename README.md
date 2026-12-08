@@ -10,13 +10,18 @@ Lightweight Vi modal editing for Mardo inspired by Sublime Text’s Vintage mode
 
 ---
 
-## Install (Preview)
+## Install (Preview — requires Mardo 1.2.0+)
+
+**In Mardo (easiest, no Terminal needed):**
+
+1. Download [`mardo.vi-lite-0.9.0.zip`](https://github.com/mardo-plugins/vi-lite/releases/download/v0.9.0/mardo.vi-lite-0.9.0.zip) (or from [Releases](https://github.com/mardo-plugins/vi-lite/releases)).
+2. Open **Mardo → Settings (`⌘,`) → Plugins → Install…** and select the downloaded `.zip` (or the unzipped `mardo.vi-lite.mardoplugin` folder if Safari unpacked it).
+
+**Or via Terminal** (requires **Mardo → Use Mardo from Terminal…** installed; check `mardo --version` prints `1.2.0` or newer):
 
 ```sh
 mardo plugin install https://github.com/mardo-plugins/vi-lite/releases/download/v0.9.0/mardo.vi-lite-0.9.0.zip
 ```
-
-Or download `mardo.vi-lite-0.9.0.zip` from [Releases](https://github.com/mardo-plugins/vi-lite/releases) and choose it in **Mardo → Settings (`⌘,`) → Plugins → Install…**.
 
 ---
 
