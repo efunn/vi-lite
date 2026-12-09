@@ -297,6 +297,11 @@ function escapeRegex(s) {
 export function onLoad({mardo, doc, settings}) {
   const isViewMode = () => mardo.editorInfo({editor: doc.id})?.mode === "view";
   const initialMode = () => (!isViewMode() && settings?.startInInsertMode ? "insert" : "normal");
+  // Mardo 1.2.0–1.2.1 rendered `caret-shape: block` as an opaque capsule pill;
+  // fall back to `underline` on those releases so glyphs stay 100% legible, and
+  // use the translucent single-glyph `block` caret on Mardo 1.2.2+ and dev builds.
+  const appVersion = mardo.appInfo?.()?.appVersion ?? "";
+  const normalCaretShape = /^1\.2\.[01]($|-)/.test(appVersion) ? "underline" : "block";
 
   const state = {
     mode: initialMode(),
@@ -1288,6 +1293,11 @@ export function onLoad({mardo, doc, settings}) {
           style: "font-family: var(--mardo-mono); color: var(--mardo-muted)",
         }] : [];
       }
+      if (isViewMode() && state.mode === "insert") {
+        state.mode = "normal";
+        state.insert = null;
+        state.wantCol = null;
+      }
       const {mode, keys, prompt: pr, line, message} = state;
       const isVisual = mode === "visual" || mode === "visual-line";
       const label = {
@@ -1304,7 +1314,7 @@ export function onLoad({mardo, doc, settings}) {
           id: "caret",
           kind: "style",
           at: {editor: doc.id, place: "editor"},
-          style: `caret-shape: ${mode === "insert" ? "bar" : isVisual ? "underline" : "block"}`,
+          style: `caret-shape: ${mode === "insert" ? "bar" : isVisual ? "underline" : normalCaretShape}`,
         },
       ];
       if (win) {

@@ -8,26 +8,28 @@ Lightweight Vi modal editing for Mardo inspired by Sublime Text’s Vintage mode
 - **`⌘` shortcuts stay Mac-native:** `⌘S` saves explicitly, `⌘C`/`⌘V` use the macOS clipboard, `⌘Z`/`⇧⌘Z` undo/redo, and `⌘W`/`⌘Q`/`⌘,` are never intercepted.
 - **Instant escape hatches:** Press **`⌘.`** anytime to pause/reclaim taken keys, run **`Toggle Vi-Lite Mode`** from the Command Palette (`⇧⌘K`), or enable **Start in Insert mode** in **Settings (`⌘,`) → Plugins → Vi-Lite**.
 
+![Vi-Lite modal editing in Mardo showing the translucent native Normal-mode block caret and bottom-left NORMAL indicator with zero WebKit](screenshots/preview.png)
+
 ---
 
-## Install (Preview — requires Mardo 1.2.0+)
+## Install (Preview — requires Mardo 1.2.0+; translucent block caret on 1.2.2+)
 
 **In Mardo (easiest, no Terminal needed):**
 
-1. Download [`mardo.vi-lite-0.9.0.zip`](https://github.com/mardo-plugins/vi-lite/releases/download/v0.9.0/mardo.vi-lite-0.9.0.zip) (or from [Releases](https://github.com/mardo-plugins/vi-lite/releases)).
+1. Download [`mardo.vi-lite-0.9.1.zip`](https://github.com/mardo-plugins/vi-lite/releases/download/v0.9.1/mardo.vi-lite-0.9.1.zip) (or from [Releases](https://github.com/mardo-plugins/vi-lite/releases)).
 2. Open **Mardo → Settings (`⌘,`) → Plugins → Install…** and select the downloaded `.zip` (or the unzipped `mardo.vi-lite.mardoplugin` folder if Safari unpacked it).
 
 **Or via Terminal** (requires **Mardo → Use Mardo from Terminal…** installed; check `mardo --version` prints `1.2.0` or newer):
 
 ```sh
-mardo plugin install https://github.com/mardo-plugins/vi-lite/releases/download/v0.9.0/mardo.vi-lite-0.9.0.zip
+mardo plugin install https://github.com/mardo-plugins/vi-lite/releases/download/v0.9.1/mardo.vi-lite-0.9.1.zip
 ```
 
 ---
 
 ## What’s supported
 
-- **Modes & native cursor:** Normal (block), Insert (bar), Visual (`v`, underline), Visual Line (`V`, underline), plus bottom-left mono mode indicator.
+- **Modes & native cursor:** Normal (translucent single-character block on Mardo 1.2.2+; crisp underline on Mardo 1.2.0–1.2.1), Insert (bar), Visual (`v`, underline), Visual Line (`V`, underline), plus bottom-left mono mode indicator.
 - **Cancel everywhere:** `Escape`, `Ctrl-[`, and `Ctrl-C` all exit Insert, exit Visual, cancel pending operators/counts, and dismiss `/` `?` `:` prompts.
 - **Motions:**
   - `h j k l`, arrows, `space`, `backspace`, `enter`, `+`, `-` (with sticky vertical column across blank/short lines)
