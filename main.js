@@ -1098,8 +1098,92 @@ export function onLoad({mardo, doc, settings}) {
     return to ?? p;
   }
 
+  // Rendered Edit hides a table's `|` dividers, the spaces beside them and the
+  // `|---|` row. Selecting one of those spots makes Mardo scroll to the top of
+  // the document, so in that mode move the target onto the nearest cell text,
+  // in the direction the cursor is going. Source Code mode is left alone.
+  const TABLE_ROW = /^\s*\|/;
+  const TABLE_DELIM = /^\s*\|?(\s*:?-+:?\s*\|)+\s*(:?-+:?\s*)?$/;
+  function tableCells(text) {
+    const cells = [];
+    let start = 0;
+    for (let i = 0; i <= text.length; i++) {
+      const pipe = i < text.length && text[i] === "|" && text[i - 1] !== "\\";
+      if (!pipe && i < text.length) continue;
+      let a = start, b = i;
+      while (a < b && /\s/.test(text[a])) a++;
+      while (b > a && /\s/.test(text[b - 1])) b--;
+      if (b > a) cells.push([a, b]);
+      // An empty cell still has one cursor spot, just after "| ".
+      else if (start > 0 && i < text.length) {
+        const spot = Math.min(start + (text[start] === " " ? 1 : 0), i - 1);
+        if (spot >= start) cells.push([spot, spot + 1]);
+      }
+      start = i + 1;
+    }
+    return cells;
+  }
+  // Rendered Edit also hides code fence lines, and the `>` markers and code
+  // indent at the start of a line. A target there gets the same treatment:
+  // fence lines are stepped over, prefixes are skipped to the text after them.
+  const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+  function hiddenPrefix(text) {
+    const quote = /^(\s{0,3}>\s?)+/.exec(text)?.[0] ?? "";
+    let n = quote.length;
+    const rest = text.slice(n);
+    if (/^( {4}|\t)/.test(rest) && !/^\s*([-*+]|\d+[.)])\s/.test(rest)) {
+      n += rest[0] === "\t" ? 1 : 4;
+    }
+    return n < text.length ? n : 0;
+  }
+  function renderedSafe(q) {
+    if (!isRendered()) return q;
+    const back = q < doc.selection()[0];
+    let info = doc.lineAt({offset: q});
+    let text = doc.readText({range: [...info.range]});
+    if (FENCE.test(text)) {
+      const col0 = q - info.range[0];
+      const maxLine = lastContentLineIndex();
+      let l = info.line;
+      for (let n = 0; n < 4 && FENCE.test(text); n++) {
+        l += back ? -1 : 1;
+        if (l < 0 || l > maxLine) return q;
+        info = doc.lineAt({line: l});
+        text = doc.readText({range: [...info.range]});
+      }
+      q = info.range[0] + Math.min(col0, info.range[1] - info.range[0]);
+    }
+    const pre = hiddenPrefix(text);
+    if (pre && q - info.range[0] < pre) return info.range[0] + pre;
+    if (!TABLE_ROW.test(text)) return q;
+    const col = q - info.range[0];
+    const movedRow = TABLE_DELIM.test(text);
+    if (movedRow) {
+      const maxLine = lastContentLineIndex();
+      const order = back ? [info.line - 1, info.line + 1] : [info.line + 1, info.line - 1];
+      const next = order.find((l) => l >= 0 && l <= maxLine && TABLE_ROW.test(doc.readText({range: [...doc.lineAt({line: l}).range]})));
+      if (next === undefined) return q;
+      info = doc.lineAt({line: next});
+      text = doc.readText({range: [...info.range]});
+    }
+    const i = Math.min(col, text.length);
+    const cells = tableCells(text);
+    if (!cells.length) return q;
+    if (cells.some(([a, b]) => i >= a && i < b)) return info.range[0] + i;
+    const after = cells.find(([a]) => a > i);
+    const before = [...cells].reverse().find(([, b]) => b <= i);
+    // Landing on a divider with no cell further in that direction: let the key
+    // handler run the motion again from the divider so it carries on past it.
+    if (!movedRow && (back ? before : !after)) state.hiddenBack = q;
+    const pick = back ? (before ? before[1] - 1 : after[0]) : (after ? after[0] : before[1] - 1);
+    return info.range[0] + pick;
+  }
+
+  const isRendered = () => mardo.editorInfo({editor: doc.id})?.mode === "renderedEdit";
+
   function place(p, align = "nearest") {
-    const bp = bound(p);
+    state.hiddenBack = null;
+    const bp = bound(renderedSafe(bound(p)));
     const v = view(doc, bp);
     if (state.mode === "insert") {
       state.expectedSelection = [bp, bp];
@@ -1119,7 +1203,11 @@ export function onLoad({mardo, doc, settings}) {
     const q = v.snap(bound(Math.min(Math.max(bp, v.from), v.lastChar(bp))));
     state.expectedSelection = [q, q];
     state.expectedVersion = doc.version;
-    return doc.select({range: [q, q], align});
+    const ok = doc.select({range: [q, q], align});
+    // Rendered Edit may move the cursor off hidden syntax; remember where it
+    // went so the change handler doesn't treat that as a mouse click.
+    state.expectedSelection = [...doc.selection()];
+    return ok;
   }
 
   function finishInsert() {
@@ -1278,7 +1366,24 @@ export function onLoad({mardo, doc, settings}) {
         }
 
         if (res.to === null) return;
-        place(res.to ?? p, res.align);
+        let to = res.to ?? p;
+        place(to, res.align);
+        if (isRendered()) {
+          // Rendered Edit won't leave the cursor just inside hidden syntax (after
+          // a link's `[`, a `**`, …) and puts it back where it was. Run the same
+          // motion again from the target so the hidden characters are stepped over.
+          if (!isVisual && state.mode === "normal" && cmd.motion && !cmd.op) {
+            for (let n = 0; n < 64 && to !== p && (doc.selection()[0] === p || state.hiddenBack !== null); n++) {
+              // A motion that stopped on a hidden table divider (vi-lite counts
+              // `|` as a word) continues from there instead.
+              if (state.hiddenBack !== null) to = state.hiddenBack;
+              const again = run(cmd, to);
+              if (again.to === null || (again.to ?? to) === to) break;
+              to = again.to ?? to;
+              place(to, again.align);
+            }
+          }
+        }
       },
     },
 
