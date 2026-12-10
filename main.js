@@ -1130,15 +1130,72 @@ export function onLoad({mardo, doc, settings}) {
   function hiddenPrefix(text) {
     const quote = /^(\s{0,3}>\s?)+/.exec(text)?.[0] ?? "";
     let n = quote.length;
+    const heading = /^ {0,3}#{1,6}[ \t]+/.exec(text.slice(n))?.[0];
+    if (heading) return n + heading.length < text.length ? n + heading.length : 0;
+    const list = /^\s*([-*+]|\d+[.)])[ \t]+(\[[ xX]\][ \t]+)?/.exec(text.slice(n))?.[0];
+    if (list) return n + list.length < text.length ? n + list.length : 0;
     const rest = text.slice(n);
     if (/^( {4}|\t)/.test(rest) && !/^\s*([-*+]|\d+[.)])\s/.test(rest)) {
       n += rest[0] === "\t" ? 1 : 4;
     }
     return n < text.length ? n : 0;
   }
+  // Inline syntax Rendered Edit hides: [open, close] pairs of [start, end)
+  // source ranges for code spans, links and emphasis markers on one line.
+  function hiddenRuns(text) {
+    const runs = [];
+    const code = [];
+    for (let m, re = /`+/g; (m = re.exec(text));) code.push([m.index, m.index + m[0].length]);
+    const inCode = [];
+    for (let i = 0; i < code.length; i++) {
+      const j = code.findIndex((c, k) => k > i && c[1] - c[0] === code[i][1] - code[i][0]);
+      if (j < 0) continue;
+      runs.push(code[i], code[j]);
+      inCode.push([code[i][0], code[j][1]]);
+      i = j;
+    }
+    const free = (a) => !inCode.some(([s, e]) => a >= s && a < e);
+    for (let m, re = /!?\[(?!\^)([^\]\n]*)\]\([^)\n]*\)/g; (m = re.exec(text));) {
+      if (!free(m.index)) continue;
+      const open = m[0][0] === "!" ? 2 : 1;
+      const close = m.index + open + m[1].length;
+      runs.push([m.index, m.index + open], [close, m.index + m[0].length]);
+    }
+    const stack = [];
+    for (let m, re = /\*+|_+|~~|==/g; (m = re.exec(text));) {
+      const a = m.index, b = a + m[0].length;
+      if (!free(a)) continue;
+      const prev = a > 0 ? text[a - 1] : " ", next = b < text.length ? text[b] : " ";
+      const word = (c) => /[\p{L}\p{N}]/u.test(c);
+      if (m[0][0] === "_" && word(prev) && word(next)) continue;
+      const canOpen = !/\s/.test(next), canClose = !/\s/.test(prev);
+      const k = canClose ? stack.findLastIndex((o) => o.mark === m[0]) : -1;
+      if (k >= 0) {
+        runs.push([stack[k].a, stack[k].b], [a, b]);
+        stack.length = k;
+      } else if (canOpen) stack.push({mark: m[0], a, b});
+    }
+    return runs.map(([a, b], i) => ({a, b, open: i % 2 === 0}));
+  }
+  // Selecting the outer side of hidden syntax (before `**`, `[`, `## `)
+  // makes Mardo scroll to the top; the inner side is safe, and Mardo moves
+  // the caret to where it wants it from there.
+  function inlineSafe(q) {
+    const info = doc.lineAt({offset: q});
+    const text = doc.readText({range: [...info.range]});
+    const col = q - info.range[0];
+    for (const r of hiddenRuns(text)) {
+      if (r.open && col >= r.a && col < r.b) return info.range[0] + r.b;
+      if (!r.open && col > r.a && col < r.b) return info.range[0] + r.a;
+    }
+    return q;
+  }
   function renderedSafe(q) {
     if (!isRendered()) return q;
     const back = q < doc.selection()[0];
+    return inlineSafe(blockSafe(q, back));
+  }
+  function blockSafe(q, back) {
     let info = doc.lineAt({offset: q});
     let text = doc.readText({range: [...info.range]});
     if (FENCE.test(text)) {
